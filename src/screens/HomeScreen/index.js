@@ -6,9 +6,15 @@ import { BASE_URL, PORT } from "@env";
 import { Context as AuthContext } from "../../context/authContext";
 import { Context as OrderContext } from "../../context/orderContext";
 import { getStatusString, getTakt } from "../../utils/utils";
-import { TouchableOpacity } from "react-native-gesture-handler";
+import {
+  GestureHandlerRootView,
+  TouchableOpacity,
+} from "react-native-gesture-handler";
 
 import Scanner from "../../components/Scanner";
+import { IconButton, MD3Colors, ProgressBar } from "react-native-paper";
+import OrderCard from "../../components/orderCard";
+import UnfinishedBlinds from "../../components/unfinishedBlinds";
 
 export default function HomeScreen({ navigation }) {
   const [scanned, setScanned] = useState(false);
@@ -19,6 +25,9 @@ export default function HomeScreen({ navigation }) {
   const [workOrderUserName, setWorkOrderUserName] = useState("");
   const [completed, setCompleted] = useState(null);
   const [blinds, setBlinds] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [quantity, setQuantity] = useState(null);
+  const [recentEvents, setRecentEvents] = useState(null);
 
   const [qrData, setQrData] = useState(null);
 
@@ -29,11 +38,12 @@ export default function HomeScreen({ navigation }) {
     add,
     addPieceNumber,
     remove,
+    addBlindId,
   } = useContext(OrderContext);
 
   useEffect(() => {
     setIsScanning(false);
-  }, [navigation]);
+  }, []);
 
   const getStatusAndBlinds = async ({ id_column_order, id_takt }) => {
     try {
@@ -47,6 +57,20 @@ export default function HomeScreen({ navigation }) {
     } catch (err) {
       console.log(err);
     }
+  };
+
+  const getRecentEvent = async () => {
+    const res = await fetch(
+      `http://${BASE_URL}:${PORT}/events/recent/user/${authState.id_mobile_user}`
+    );
+
+    const data = await res.json();
+
+    console.log("data", data);
+
+    setBlinds(data.blinds.rows);
+
+    return data;
   };
 
   const addNewOrderDb = async ({
@@ -69,13 +93,11 @@ export default function HomeScreen({ navigation }) {
         }),
       };
       const orderResponse = await fetch(
-        "http://${BASE_URL}:${PORT}/orders/",
+        `http://${BASE_URL}:${PORT}/orders/`,
         requestOptions
       );
 
-      console.log(orderResponse);
       const data = await orderResponse.json();
-      console.log(data);
     } catch (err) {
       console.log("Error:", err);
     }
@@ -88,14 +110,11 @@ export default function HomeScreen({ navigation }) {
     setIsScanning(false);
   };
 
-  console.log("order state", orderState);
-
   async function handleScannedData(data) {
+    setLoading(true);
     setScannedData(data);
     setScanned(true);
     const obj = await JSON.parse(data);
-
-    console.log("halooo", obj);
 
     await add({
       id_customer_order: obj.id,
@@ -117,99 +136,85 @@ export default function HomeScreen({ navigation }) {
       id_column_order: obj.sid,
       id_takt: obj.t,
     });
-    setCompleted(dataB.totalFin);
+    setCompleted(Number(dataB.totalFin));
+    setQuantity(Number(obj.q));
     if (Number(dataB.totalFin) === Number(obj.q)) {
       setOrderStatus("finished");
+      setLoading(false);
+
       alert(`Delovni nalog za to pozicijo je zaključen. Skenirajte nov nalog.`);
     } else {
       const id_blind = dataB.blinds[0].id_blind;
+      const piece_number = dataB.blinds[0].piece_number;
 
       setOrderStatus("inProgress");
-      addPieceNumber(id_blind);
+      addPieceNumber(piece_number);
+      addBlindId(id_blind);
+      setLoading(false);
     }
   }
 
+  const handlePressCancel = () => {
+    setScanned(false);
+    remove();
+  };
+
+  const handlePressContinue = () => {
+    navigation.navigate("Delovni nalog");
+  };
+
+  console.log("blinds", blinds);
+
   return (
-    <View>
+    <View style={{ flex: 1 }}>
       {!scanned && (
         <View style={{ alignItems: "center" }}>
           {isScanning ? (
             <View style={{ marginTop: 100 }}>
               <Scanner onScan={handleScannedData} />
-              <View style={{ marginTop: 100 }}>
+              <View style={{ marginTop: 50 }}>
                 <Button
                   mode="contained"
                   style={styles.button}
                   onPress={onStopScanning}
                 >
-                  Stop
+                  Zapri kamero
                 </Button>
               </View>
             </View>
           ) : (
-            <View style={{ marginTop: 100 }}>
-              <Button
-                mode="contained"
-                style={styles.button}
-                onPress={onStartScanning}
-              >
-                Skeniraj
-              </Button>
+            <View style={{ display: "flex", flexDirection: "column" }}>
+              <View style={{ marginTop: 40 }}>
+                <Button
+                  icon="camera"
+                  mode="contained"
+                  onPress={onStartScanning}
+                  textColor="white"
+                  fontSize="20px"
+                >
+                  Odpri kamero
+                </Button>
+              </View>
+              {/*  {blinds && (
+                <UnfinishedBlinds
+                  recentEvents={blinds}
+                  handlePressContinue={handlePressContinue}
+                />
+              )} */}
             </View>
           )}
         </View>
       )}
 
-      {scanned && (
+      {scanned && !loading && (
         <View style={{ justifyContent: "space-between", display: "flex" }}>
-          <View styles={styles.textContainer}>
-            <Text style={styles.text}>
-              <Text style={styles.maintext}>ID Naročila:</Text>{" "}
-              {orderState.id_customer_order}
-            </Text>
-            <Text style={styles.text}>
-              <Text style={styles.maintext}>ID Pozicije:</Text>{" "}
-              {orderState.order_no}
-            </Text>
-            <Text style={styles.text}>
-              <Text style={styles.maintext}>Število kosov:</Text>{" "}
-              {orderState.quantity}
-            </Text>
-            <Text style={styles.text}>
-              <Text style={styles.maintext}>Število končanih kosov:</Text>{" "}
-              {completed}
-            </Text>
-            <Text style={styles.text}>
-              <Text style={styles.maintext}>Takt:</Text>{" "}
-              {getTakt(Number(orderState.id_takt))}
-            </Text>
-            <Text style={styles.text}>
-              <Text style={styles.maintext}>Status:</Text>{" "}
-              {getStatusString(orderStatus)}
-            </Text>
-          </View>
-          <View style={styles.buttonsContainer}>
-            <Button
-              onPress={() => {
-                setScanned(false);
-                remove();
-              }}
-              mode="outlined"
-              style={styles.button}
-            >
-              Ponovno skeniraj
-            </Button>
-            {orderStatus === "finished" ? (
-              <></>
-            ) : (
-              <Button
-                mode="contained"
-                onPress={() => navigation.navigate("Delovni nalog")}
-                style={styles.button}
-              >
-                Nadaljuj
-              </Button>
-            )}
+          <View style={{ marginHorizontal: 10 }}>
+            <OrderCard
+              completed={completed}
+              quantity={quantity}
+              handlePressCancel={handlePressCancel}
+              handlePressContinue={handlePressContinue}
+            />
           </View>
         </View>
       )}

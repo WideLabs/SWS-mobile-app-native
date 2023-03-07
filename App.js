@@ -87,7 +87,6 @@ function HomeFlow() {
   const [activeTabIndex, setActiveTabIndex] = useState(0);
 
   useEffect(() => {
-    console.log("Active tab index changed:", activeTabIndex);
     // Perform any state updates or side effects you need here
   }, [activeTabIndex]);
 

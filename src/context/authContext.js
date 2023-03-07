@@ -34,7 +34,7 @@ const signin = (dispatch) => {
     );
 
     const data = await res.json();
-    console.log(data);
+
     if (res.status === 401) {
       Alert.alert(
         "Napačen PIN",
@@ -83,5 +83,5 @@ const signout = (dispatch) => {
 export const { Provider, Context } = createDataContext(
   authReducer,
   { signin, signout },
-  { id_mobile_user: null, username: "", name: "" }
+  { id_mobile_user: 1, username: "matijam", name: "Matija Marolin" }
 );

@@ -10,6 +10,7 @@ const orderReducer = (state, action) => {
         quantity: null,
         order_no: null,
         id_blind: null,
+        piece_number: null,
       };
     case "add":
       return {
@@ -20,7 +21,13 @@ const orderReducer = (state, action) => {
         order_no: action.payload.order_no,
       };
 
-    case "updatePiece":
+    case "updatePieceNumber":
+      return {
+        ...state,
+        piece_number: action.payload,
+      };
+
+    case "updateBlindId":
       return {
         ...state,
         id_blind: action.payload,
@@ -52,11 +59,20 @@ const add = (dispatch) => {
   };
 };
 
-const addPieceNumber = (dispatch) => {
+const addBlindId = (dispatch) => {
   return (id_blind) => {
     dispatch({
-      type: "updatePiece",
+      type: "updateBlindId",
       payload: id_blind,
+    });
+  };
+};
+
+const addPieceNumber = (dispatch) => {
+  return (piece_number) => {
+    dispatch({
+      type: "updatePieceNumber",
+      payload: piece_number,
     });
   };
 };
@@ -69,7 +85,7 @@ const remove = (dispatch) => {
 
 export const { Provider, Context } = createDataContext(
   orderReducer,
-  { add, remove, addPieceNumber },
+  { add, remove, addPieceNumber, addBlindId },
   {
     id_customer_order: "",
     id_column_order: "",
@@ -77,5 +93,6 @@ export const { Provider, Context } = createDataContext(
     quantity: null,
     order_no: null,
     id_blind: null,
+    piece_number: null,
   }
 );

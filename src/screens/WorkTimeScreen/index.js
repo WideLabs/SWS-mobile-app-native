@@ -4,10 +4,17 @@ import { StyleSheet, View, Text } from "react-native";
 import { Context as AuthContext } from "../../context/authContext";
 import { Context as OrderContext } from "../../context/orderContext";
 
-import { Button as PaperButton, Modal, Portal } from "react-native-paper";
+import {
+  Button as PaperButton,
+  IconButton,
+  Modal,
+  Portal,
+  Colors,
+} from "react-native-paper";
 import { BASE_URL, PORT } from "@env";
 import { getStatusString, getTakt } from "../../utils/utils";
 import Button from "../../components/Button";
+import WorkCard from "../../components/workCard";
 
 export default function WorkTimeScreen({ navigation, route }) {
   const { state: authState } = useContext(AuthContext);
@@ -28,29 +35,26 @@ export default function WorkTimeScreen({ navigation, route }) {
     margin: 20,
   };
 
-  /*   useEffect(() => {
+  /*  useEffect(() => {
     getStatus();
-  }, [isRunning]); */
+  }, []);
 
   const getStatus = async () => {
     try {
       const responseStatus = await fetch(
-        `http://${BASE_URL}:${PORT}/events/query/status?id_column_order=${orderState.id_column_order}&id_takt=${orderState.takt}&piece_num=${orderState.piece_number}`
+        `http://${BASE_URL}:${PORT}/events/blind/status/${orderState.id_blind}`
       );
 
-      const status = await responseStatus.json();
+      const data = await responseStatus.json();
 
-      console.log(status);
-
-      /* setStatus(status);
-      console.log(status);
-      if (status === "inProgress") {
+      console.log(data);
+      if (data.lastAction === "START") {
         setIsRunning(true);
-      } */
+      }
     } catch (err) {
       console.log(err);
     }
-  };
+  }; */
 
   const handleStart = async () => {
     console.log("START");
@@ -139,8 +143,11 @@ export default function WorkTimeScreen({ navigation, route }) {
     );
 
     console.log("res status pause", res.status);
+    console.log("res pause data", res);
 
     const data = await res.json();
+
+    console.log(data);
     if (res.status !== 200) {
       return;
     } else {
@@ -151,37 +158,31 @@ export default function WorkTimeScreen({ navigation, route }) {
   return (
     <View style={styles.background}>
       <View style={styles.textcontainer}>
-        <Text style={styles.text}>
-          <Text style={styles.maintext}>ID Naročila:</Text>{" "}
-          {orderState.id_customer_order}
-        </Text>
-        <Text style={styles.text}>
-          <Text style={styles.maintext}>ID Pozicije:</Text>{" "}
-          {orderState.order_no}
-        </Text>
-
-        <Text style={styles.text}>
-          <Text style={styles.maintext}>Takt:</Text>{" "}
-          {getTakt(Number(orderState.id_takt))}
-        </Text>
-        <Text style={styles.text}>
-          <Text style={styles.maintext}>Začetek dela: </Text>
-          {startTime}
-        </Text>
+        <WorkCard startTime={startTime} />
       </View>
       <View style={styles.container}>
         {status !== "finished" && (
           <>
             <View style={styles.buttoncontainer}>
               {!isRunning ? (
-                <PaperButton style={styles.start} onPress={handleStart}>
-                  <Text style={styles.buttontext}>Začni</Text>
-                </PaperButton>
+                <IconButton
+                  icon="play"
+                  size={80}
+                  mode="contained"
+                  backgroundColor="green"
+                  iconColor={"white"}
+                  onPress={handleStart}
+                />
               ) : (
                 <>
-                  <PaperButton style={styles.pause} onPress={handlePause}>
-                    <Text style={styles.buttontext}>Pavza</Text>
-                  </PaperButton>
+                  <IconButton
+                    icon="pause"
+                    size={80}
+                    mode="contained"
+                    backgroundColor="orange"
+                    iconColor={"white"}
+                    onPress={handlePause}
+                  />
                 </>
               )}
             </View>
@@ -286,7 +287,7 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
   textcontainer: {
-    padding: 20,
+    padding: 10,
   },
   buttoncontainer: {
     display: "flex",

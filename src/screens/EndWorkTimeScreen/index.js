@@ -9,6 +9,7 @@ import {
 } from "react-native";
 
 import { Context as OrderContext } from "../../context/orderContext";
+import { Context as AuthContext } from "../../context/authContext";
 
 import { BASE_URL, PORT } from "@env";
 import { getTakt } from "../../utils/utils";
@@ -16,12 +17,14 @@ import { List } from "react-native-paper";
 import Button from "../../components/Button";
 import moment from "moment";
 import "moment/min/moment-with-locales";
+import EndCard from "../../components/endCard";
 export default function EndWorkTimeScreen({ navigation, route }) {
   const [workTime, setWorkTime] = useState("");
   const [events, setEvents] = useState([]);
   const [name, setName] = useState("");
 
   const { state: orderState, remove } = useContext(OrderContext);
+  const { state: authState } = useContext(AuthContext);
 
   useEffect(() => {
     getAllData();
@@ -31,9 +34,9 @@ export default function EndWorkTimeScreen({ navigation, route }) {
   moment.updateLocale("sl", slLocale);
 
   const getAllData = async () => {
-    const id_user = await getWorkTime();
+    await getWorkTime();
 
-    await getUserData(id_user);
+    await getUserData();
   };
 
   const getWorkTime = async () => {
@@ -43,6 +46,8 @@ export default function EndWorkTimeScreen({ navigation, route }) {
       );
 
       const data = await response.json();
+
+      console.log(data, "data");
 
       setWorkTime(data.total_elapsed_time_str);
       setEvents(data.results);
@@ -56,7 +61,9 @@ export default function EndWorkTimeScreen({ navigation, route }) {
   const getUserData = async (id) => {
     console.log("halo");
     try {
-      const response = await fetch(`http://${BASE_URL}:${PORT}/users/${id}`);
+      const response = await fetch(
+        `http://${BASE_URL}:${PORT}/users/${authState.id_mobile_user}`
+      );
 
       const data = await response.json();
 
@@ -69,28 +76,12 @@ export default function EndWorkTimeScreen({ navigation, route }) {
   };
 
   console.log("name", name);
-
+  console.log("state", orderState);
   return (
     <View style={styles.background}>
       <View style={styles.textcontainer}>
-        <Text style={styles.text}>
-          <Text style={styles.maintext}>ID Naročila:</Text>{" "}
-          {orderState.id_customer_order}
-        </Text>
-        <Text style={styles.text}>
-          <Text style={styles.maintext}>ID Pozicije:</Text>{" "}
-          {orderState.order_no}
-        </Text>
-        <Text style={styles.text}>
-          <Text style={styles.maintext}>Takt:</Text>{" "}
-          {getTakt(Number(orderState.id_takt))}
-        </Text>
-        <Text style={styles.text}>
-          <Text style={styles.maintext}>Izvajalec:</Text> {name}
-        </Text>
-        <Text style={styles.text}>
-          <Text style={styles.maintext}>Delovni čas:</Text> {workTime}
-        </Text>
+        <EndCard workTime={workTime} />
+
         <SafeAreaView style={styles.safeContainer}>
           <ScrollView style={styles.scrollView}>
             {events &&
@@ -114,8 +105,9 @@ export default function EndWorkTimeScreen({ navigation, route }) {
           mode="contained"
           style={{ justifyContent: "flex-end" }}
           onPress={() => {
-            remove();
             navigation.navigate("Skeniranje naloga");
+
+            remove();
           }}
         >
           Domov
@@ -132,7 +124,8 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(24,21,21,1)",
   },
   safeContainer: {
-    marginTop: 40,
+    marginTop: 20,
+    marginBottom: 15,
     maxHeight: 300,
   },
   container: {
@@ -162,7 +155,7 @@ const styles = StyleSheet.create({
   },
 
   textcontainer: {
-    padding: 20,
+    padding: 10,
   },
   buttoncontainer: {
     display: "flex",
